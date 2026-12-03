@@ -123,6 +123,44 @@ describe("QuickAddModal", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("creates an issue when the description is empty", async () => {
+    const user = userEvent.setup();
+    const section = taskBoardSectionFactory();
+    const onCreate = jest.fn().mockResolvedValue(undefined);
+    const onClose = jest.fn();
+
+    render(
+      <QuickAddModal
+        initialSectionId={section.id}
+        sections={[section]}
+        members={[]}
+        onCreate={onCreate}
+        onClose={onClose}
+      />,
+    );
+
+    const createButton = screen.getByRole("button", {
+      name: TASK_BOARD_CREATE_LABEL,
+    });
+    expect(createButton).toBeDisabled();
+
+    await user.type(
+      screen.getByPlaceholderText(QUICK_ADD_MODAL_TITLE_PLACEHOLDER),
+      QUICK_ADD_MODAL_TITLE,
+    );
+
+    expect(createButton).toBeEnabled();
+    await user.click(createButton);
+
+    expect(onCreate).toHaveBeenCalledWith(
+      quickAddModalPayloadFactory({
+        description: "",
+        sectionId: section.id,
+      }),
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("closes when the cancel button or backdrop is clicked", async () => {
     const user = userEvent.setup();
     const section = taskBoardSectionFactory();

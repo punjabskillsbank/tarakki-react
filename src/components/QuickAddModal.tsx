@@ -28,7 +28,7 @@ export function QuickAddModal({
   const [dueDate, setDueDate] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const create = async () => {
-    if (!title.trim() || !description.trim()) return;
+    if (!title.trim()) return;
     setIsCreating(true);
     try {
       await onCreate({
@@ -153,7 +153,7 @@ export function QuickAddModal({
           </button>
           <PrimaryButton
             onClick={() => void create()}
-            disabled={isCreating || !title.trim() || !description.trim() || !sectionId}
+            disabled={isCreating || !title.trim() || !sectionId}
             className="h-auto px-4 py-1.5 text-[12px]"
           >
             {isCreating ? "Creating..." : "Create"}
