@@ -5,7 +5,8 @@ import "@testing-library/jest-dom";
 import toast from "react-hot-toast";
 import { LoginPage } from "./LoginPage";
 import AuthService from "../../services/AuthService";
-import { getToken, getStoredMemberId } from "../../utils/authStorage";
+import { getToken, getStoredMemberId, getStoredPlatformRole } from "../../utils/authStorage";
+import config from "../../config/indexConfig";
 import { loginCredentialsFactory, loginResponseFactory } from "../../test-utils/factories";
 
 const mockNavigate = jest.fn();
@@ -20,10 +21,12 @@ jest.mock("../../services/AuthService", () => ({
   __esModule: true,
   default: {
     login: jest.fn(),
+    resolvePlatformRole: jest.fn(),
   },
 }));
 
 const mockLogin = AuthService.login as jest.Mock;
+const mockResolvePlatformRole = AuthService.resolvePlatformRole as jest.Mock;
 
 const renderWithRouter = () => render(<MemoryRouter><LoginPage /></MemoryRouter>);
 
@@ -52,11 +55,12 @@ describe("LoginPage", () => {
     expect(mockLogin).not.toHaveBeenCalled();
   });
 
-  it("calls AuthService.login with the typed credentials and stores the token on success", async () => {
+  it("calls AuthService.login, stores token & PLATFORM_MEMBER role, and navigates to normal workflow", async () => {
     const user = userEvent.setup();
     const credentials = loginCredentialsFactory();
     const response = loginResponseFactory();
     mockLogin.mockResolvedValueOnce(response);
+    mockResolvePlatformRole.mockResolvedValueOnce(config.platformRoles.MEMBER);
 
     renderWithRouter();
 
@@ -71,10 +75,34 @@ describe("LoginPage", () => {
       });
     });
 
+    expect(mockResolvePlatformRole).toHaveBeenCalledWith(response.token);
     expect(getToken()).toBe(response.token);
     expect(getStoredMemberId()).toBe(response.member.memberId);
+    expect(getStoredPlatformRole()).toBe(config.platformRoles.MEMBER);
     expect(toast.success).toHaveBeenCalled();
-    expect(mockNavigate).toHaveBeenCalled();
+    expect(mockNavigate).toHaveBeenCalledWith(config.routes.organizationDecision);
+  });
+
+  it("redirects PLATFORM_ADMIN users to the Admin Page after login", async () => {
+    const user = userEvent.setup();
+    const credentials = loginCredentialsFactory();
+    const response = loginResponseFactory();
+    mockLogin.mockResolvedValueOnce(response);
+    mockResolvePlatformRole.mockResolvedValueOnce(config.platformRoles.ADMIN);
+
+    renderWithRouter();
+
+    await user.type(screen.getByLabelText(/email address/i), credentials.email);
+    await user.type(screen.getByLabelText(/^password$/i), credentials.password);
+    await user.click(screen.getByRole("button", { name: /log in/i }));
+
+    await waitFor(() => {
+      expect(mockResolvePlatformRole).toHaveBeenCalledWith(response.token);
+    });
+
+    expect(getStoredPlatformRole()).toBe(config.platformRoles.ADMIN);
+    expect(toast.success).toHaveBeenCalled();
+    expect(mockNavigate).toHaveBeenCalledWith(config.routes.adminDashboard);
   });
 
   it("shows the error banner and does not store a token on invalid credentials", async () => {

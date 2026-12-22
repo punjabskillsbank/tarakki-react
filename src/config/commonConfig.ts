@@ -6,6 +6,7 @@ const commonConfig = {
     onboarding: "/",
     login: "/login",
     organizationDecision: "/organization-decision",
+    adminDashboard: "/admin-dashboard",
     createOrganization: "/create-organization",
     createBoard: "/create-board/:orgId",
     addBoardMembers: "/add-board-members/:boardId",
@@ -34,11 +35,23 @@ const commonConfig = {
       `/organizations/${orgId}/members`,
     login: "/auth/login",
     me: "/auth/me",
+    mePermissions: "/auth/me/permissions",
     supportTickets: "/support/tickets",
     supportTicketMessages: "/support/tickets/messages",
     memberSupportTickets: (memberId: string | number) =>
       `/support/tickets/${memberId}`,
   },
+  platformRoles: {
+    ADMIN: "PLATFORM_ADMIN",
+    MEMBER: "PLATFORM_MEMBER",
+  } as const,
+  roleHomeRoutes: {
+    PLATFORM_ADMIN: "/admin-dashboard",
+    PLATFORM_MEMBER: "/organization-decision",
+  } as const,
 };
+
+export type PlatformRole =
+  (typeof commonConfig.platformRoles)[keyof typeof commonConfig.platformRoles];
 
 export default commonConfig;
