@@ -1,7 +1,11 @@
+import config from "../config/indexConfig";
+import type { PlatformRole } from "../config/commonConfig";
+
 const TOKEN_KEY = "token";
 const MEMBER_ID_KEY = "memberId";
 const FIRST_NAME_KEY = "firstName";
 const LAST_NAME_KEY = "lastName";
+const PLATFORM_ROLE_KEY = "platformRole";
 
 type MemberIdentity = {
   memberId: string;
@@ -39,4 +43,65 @@ export const clearAuth = (): void => {
   localStorage.removeItem(MEMBER_ID_KEY);
   localStorage.removeItem(FIRST_NAME_KEY);
   localStorage.removeItem(LAST_NAME_KEY);
+  localStorage.removeItem(PLATFORM_ROLE_KEY);
+};
+
+export const normalizePlatformRole = (
+  role?: string | null
+): PlatformRole | null => {
+  if (role === config.platformRoles.ADMIN) {
+    return config.platformRoles.ADMIN;
+  }
+  if (role === config.platformRoles.MEMBER) {
+    return config.platformRoles.MEMBER;
+  }
+  return null;
+};
+
+export const getStoredPlatformRole = (): string => {
+  if (!isBrowser()) return "";
+  return localStorage.getItem(PLATFORM_ROLE_KEY) ?? "";
+};
+
+export const setPlatformRole = (role: string): void => {
+  if (!isBrowser()) return;
+  localStorage.setItem(PLATFORM_ROLE_KEY, role);
+};
+
+export const decodeJwtPlatformRole = (token: string): PlatformRole | null => {
+  if (!token) return null;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3 || !parts[1]) return null;
+
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(
+      base64.length + ((4 - (base64.length % 4)) % 4),
+      "="
+    );
+    const binary = atob(padded);
+    const utf8Json = decodeURIComponent(
+      Array.from(binary, (char) =>
+        `%${char.charCodeAt(0).toString(16).padStart(2, "0")}`
+      ).join("")
+    );
+    const payload = JSON.parse(utf8Json) as { role?: unknown };
+    return typeof payload.role === "string"
+      ? normalizePlatformRole(payload.role)
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+export const resolveEffectivePlatformRole = (): PlatformRole | null =>
+  normalizePlatformRole(getStoredPlatformRole()) ??
+  decodeJwtPlatformRole(getToken());
+
+export const resolveHomeRouteForRole = (role?: string | null): string => {
+  const normalized = normalizePlatformRole(role);
+  if (normalized) {
+    return config.roleHomeRoutes[normalized];
+  }
+  return config.routes.organizationDecision;
 };
