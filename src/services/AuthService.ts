@@ -69,15 +69,15 @@ export default class AuthService {
   }
 
   static async resolvePlatformRole(token: string): Promise<PlatformRole> {
+    const fallbackRole =
+      decodeJwtPlatformRole(token) ?? config.platformRoles.MEMBER;
     try {
       const permissionsResponse = await AuthService.getPermissions();
-      const apiRole = normalizePlatformRole(permissionsResponse?.platformRole);
-      if (apiRole) {
-        return apiRole;
-      }
+      return (
+        normalizePlatformRole(permissionsResponse?.platformRole) ?? fallbackRole
+      );
     } catch {
-      // Fall back to JWT role claim if /auth/me/permissions fails or times out
+      return fallbackRole;
     }
-    return decodeJwtPlatformRole(token) ?? config.platformRoles.MEMBER;
   }
 }
