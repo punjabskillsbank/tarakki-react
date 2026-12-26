@@ -63,4 +63,62 @@ describe("AuthService", () => {
       await expect(AuthService.login(credentials)).rejects.toThrow("Failed to log in");
     });
   });
+
+  describe("getPermissions and resolvePlatformRole", () => {
+    const createTestJwt = (payload: Record<string, unknown>): string => {
+      const encode = (obj: Record<string, unknown>) =>
+        btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      return `${encode({ alg: "HS256", typ: "JWT" })}.${encode(payload)}.sig`;
+    };
+
+    it("fetches permissions from /auth/me/permissions", async () => {
+      const permissionsPayload = {
+        memberId: "123",
+        platformRole: config.platformRoles.ADMIN,
+        permissions: ["CAN_VIEW_ALL_ORGS"],
+      };
+      mockedAPI.get.mockResolvedValueOnce({ data: permissionsPayload });
+
+      const result = await AuthService.getPermissions();
+
+      expect(mockedAPI.get).toHaveBeenCalledWith(
+        `${config.baseURLs.memberService}${config.endpoints.mePermissions}`
+      );
+      expect(result).toEqual(permissionsPayload);
+    });
+
+    it("resolves platformRole from /auth/me/permissions when available", async () => {
+      mockedAPI.get.mockResolvedValueOnce({
+        data: {
+          memberId: "123",
+          platformRole: config.platformRoles.ADMIN,
+          permissions: [],
+        },
+      });
+
+      const role = await AuthService.resolvePlatformRole(
+        createTestJwt({ role: config.platformRoles.MEMBER })
+      );
+
+      expect(role).toBe(config.platformRoles.ADMIN);
+    });
+
+    it("falls back to decoding the JWT role claim if /auth/me/permissions fails", async () => {
+      mockedAPI.get.mockRejectedValueOnce(new Error("Network Error"));
+
+      const role = await AuthService.resolvePlatformRole(
+        createTestJwt({ role: config.platformRoles.ADMIN })
+      );
+
+      expect(role).toBe(config.platformRoles.ADMIN);
+    });
+
+    it("defaults to PLATFORM_MEMBER if both /auth/me/permissions and JWT role fail", async () => {
+      mockedAPI.get.mockRejectedValueOnce(new Error("Network Error"));
+
+      const role = await AuthService.resolvePlatformRole("invalid.jwt.token");
+
+      expect(role).toBe(config.platformRoles.MEMBER);
+    });
+  });
 });

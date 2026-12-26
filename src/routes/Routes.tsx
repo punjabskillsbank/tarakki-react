@@ -12,6 +12,7 @@ import { OrgMembers } from "../pages/organization/organizationMembers/OrgMembers
 import { AddBoardMembers } from "../pages/board/AddBoardMembers";
 import { UserSupportPage } from "../pages/support/UserSupportPage";
 import { UserSupportHistoryPage } from "../pages/support/UserSupportHistoryPage";
+import { AdminRoute, ProtectedRoute } from "./RouteGuards";
 
 export const Router = createBrowserRouter([
   {
@@ -23,47 +24,57 @@ export const Router = createBrowserRouter([
     Component: LoginPage,
   },
   {
-    path: config.routes.organizationDecision,
-    Component: OrganizationDecision,
+    Component: AdminRoute,
+    children: [
+      {
+        path: config.routes.adminDashboard,
+        Component: AdminDashboard,
+      },
+    ],
   },
   {
-    path: "/admin-dashboard",
-    Component: AdminDashboard,
-  },
-  {
-    path: config.routes.createOrganization,
-    Component: CreateOrganizationForm,
-  },
-  {
-    path: "/user-profile",
-    Component: UserProfile,
-  },
-  {
-    path: config.routes.createBoard,
-    Component: CreateBoard,
-  },
-  {
-    path: config.routes.addBoardMembers,
-    Component: AddBoardMembers,
-  },
-  {
-    path: config.routes.taskBoardRoot,
-    Component: TaskBoard,
-  },
-  {
-    path: config.routes.taskBoard,
-    Component: TaskBoard,
-  },
-  {
-    path: config.routes.organizationMembers,
-    Component: OrgMembers,
-  },
-  {
-    path: config.routes.userSupport,
-    Component: UserSupportPage,
-  },
-  {
-    path: config.routes.userSupportHistory,
-    Component: UserSupportHistoryPage,
+    Component: ProtectedRoute,
+    children: [
+      {
+        path: config.routes.organizationDecision,
+        Component: OrganizationDecision,
+      },
+      {
+        path: config.routes.createOrganization,
+        Component: CreateOrganizationForm,
+      },
+      {
+        path: "/user-profile",
+        Component: UserProfile,
+      },
+      {
+        path: config.routes.createBoard,
+        Component: CreateBoard,
+      },
+      {
+        path: config.routes.addBoardMembers,
+        Component: AddBoardMembers,
+      },
+      {
+        path: config.routes.taskBoardRoot,
+        Component: TaskBoard,
+      },
+      {
+        path: config.routes.taskBoard,
+        Component: TaskBoard,
+      },
+      {
+        path: config.routes.organizationMembers,
+        Component: OrgMembers,
+      },
+      {
+        path: config.routes.userSupport,
+        Component: UserSupportPage,
+      },
+      {
+        path: config.routes.userSupportHistory,
+        Component: UserSupportHistoryPage,
+      },
+    ],
   },
 ]);
