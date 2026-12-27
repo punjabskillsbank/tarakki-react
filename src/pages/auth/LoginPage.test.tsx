@@ -20,10 +20,12 @@ jest.mock("../../services/AuthService", () => ({
   __esModule: true,
   default: {
     login: jest.fn(),
+    resolvePlatformRole: jest.fn(),
   },
 }));
 
 const mockLogin = AuthService.login as jest.Mock;
+const mockResolvePlatformRole = AuthService.resolvePlatformRole as jest.Mock;
 
 const renderWithRouter = () => render(<MemoryRouter><LoginPage /></MemoryRouter>);
 
@@ -32,6 +34,7 @@ describe("LoginPage", () => {
     jest.clearAllMocks();
     mockNavigate.mockClear();
     localStorage.clear();
+    mockResolvePlatformRole.mockResolvedValue("PLATFORM_MEMBER");
   });
 
   it("renders the email and password fields", () => {

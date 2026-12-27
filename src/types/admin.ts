@@ -1,4 +1,4 @@
-export type Role = 'Admin' | 'Manager' | 'Member';
+export type Role = 'Platform Admin' | 'Owner' | 'Admin' | 'Manager' | 'Member';
 
 export type MemberStatus = 'Active' | 'Inactive';
 

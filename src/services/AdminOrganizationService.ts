@@ -1,6 +1,8 @@
 import API from "./axios";
-import type { AdminDataSource, Member, Organization } from "../types/admin";
-import commonConfig from "../config/commonConfig";
+import type { AdminDataSource, Member, Organization, Role } from "../types/admin";
+import config from "../config/indexConfig";
+import { getStoredMemberId } from "../utils/authStorage";
+import type { MembershipStatus, OrganizationRole } from "../types/auth";
 
 interface AdminOrganizationResponse {
   orgId: number;
@@ -17,18 +19,24 @@ interface AdminOrganizationResponse {
   orgPostalCode?: string;
   orgCountry: string;
   totalMemberCount: number;
-  
 }
 
 interface OrgMemberResponse {
   orgId: number;
   memberId: string;
-  email: string;
-  memberAccountStatus: "ACCEPTED" | "REJECTED" | "PENDING";
-  orgMemberRole: "ORG_ADMIN" | "ORG_MEMBER";
+  email?: string;
+  memberAccountStatus: MembershipStatus;
+  orgMemberRole: OrganizationRole;
   createdAt?: string;
   updatedAt?: string;
 }
+
+const BACKEND_ROLE_TO_DISPLAY: Record<OrganizationRole, Role> = {
+  PLATFORM_ADMIN: "Platform Admin",
+  ORG_OWNER: "Owner",
+  ORG_ADMIN: "Admin",
+  ORG_MEMBER: "Member",
+};
 
 const getInitials = (firstName = "", lastName = "") =>
   `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase() || "NA";
@@ -51,7 +59,7 @@ const mapOrganization = (
     address: org.orgAddress,
     location: {
       city: org.orgCity,
-      state:org.orgState,
+      state: org.orgState,
       country: org.orgCountry,
       postalCode: org.orgPostalCode,
     },
@@ -60,41 +68,48 @@ const mapOrganization = (
   };
 };
 
-const mapMember = (member: OrgMemberResponse): Member => ({
-  id: member.memberId,
-  organizationId: String(member.orgId),
-  // The organization-members endpoint provides an email but not a profile name.
-  name: member.email,
-  email: member.email,
-  initials: member.email.slice(0, 2).toUpperCase() || "NA",
-  role: member.orgMemberRole === "ORG_ADMIN" ? "Admin" : "Member",
-  status: member.memberAccountStatus === "ACCEPTED" ? "Active" : "Inactive",
-  joinedAt: member.createdAt ?? "",
-  updatedAt: member.updatedAt ?? "",
-});
+const mapMember = (member: OrgMemberResponse): Member => {
+  const email = member.email ?? "";
+  const displayName = email || member.memberId;
+
+  return {
+    id: member.memberId,
+    organizationId: String(member.orgId),
+    // OrgMemberServiceImpl.getMembersByOrgId currently omits email.
+    name: displayName,
+    email,
+    initials: displayName.slice(0, 2).toUpperCase() || "NA",
+    role: BACKEND_ROLE_TO_DISPLAY[member.orgMemberRole] ?? "Member",
+    status: member.memberAccountStatus === "ACCEPTED" ? "Active" : "Inactive",
+    joinedAt: member.createdAt ?? "",
+    updatedAt: member.updatedAt ?? "",
+  };
+};
 
 export const adminOrganizationService: AdminDataSource = {
   async listOrganizations() {
+    const baseURL = config.baseURLs.organizationService || "";
     const response = await API.get<AdminOrganizationResponse[]>(
-  commonConfig.endpoints.all_organizations
-);
+      `${baseURL}${config.endpoints.all_organizations}`
+    );
 
     return response.data.map(mapOrganization);
   },
-  
-  
+
   async getOrganization(organizationId) {
+    const baseURL = config.baseURLs.organizationService || "";
     const response = await API.get<AdminOrganizationResponse>(
-      `${commonConfig.endpoints.organizations}/${organizationId}`,
-      { params: { memberId: localStorage.getItem("memberId") ?? "" } }
+      `${baseURL}${config.endpoints.organizations}/${organizationId}`,
+      { params: { memberId: getStoredMemberId() } }
     );
 
     return mapOrganization(response.data);
   },
 
   async listMembers(organizationId) {
+    const baseURL = config.baseURLs.organizationService || "";
     const response = await API.get<OrgMemberResponse[]>(
-      `${commonConfig.endpoints.organizations}/${organizationId}/members`
+      `${baseURL}${config.endpoints.organizations}/${organizationId}/members`
     );
 
     return response.data.map(mapMember);

@@ -9,8 +9,15 @@ import { FormInput } from "../../components/FormInput";
 import { PasswordInput } from "../../components/PasswordInput";
 import { PrimaryButton } from "../../components/PrimaryButton";
 import AuthService from "../../services/AuthService";
-import { setToken, setMemberIdentity } from "../../utils/authStorage";
+import {
+  resolveHomeRouteForRole,
+  setMemberIdentity,
+  setPlatformRole,
+  setToken,
+} from "../../utils/authStorage";
 import config from "../../config/indexConfig";
+import { useOptionalAuth } from "../../context/AuthContext";
+import { resolvePostLoginRoute } from "../../config/roles";
 
 type LoginFormData = {
   email: string;
@@ -19,6 +26,7 @@ type LoginFormData = {
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const auth = useOptionalAuth();
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -41,8 +49,34 @@ export function LoginPage() {
         firstName: result.member.firstName,
         lastName: result.member.lastName,
       });
+
+      const platformRole = await AuthService.resolvePlatformRole(result.token);
+      setPlatformRole(platformRole);
+
+      if (platformRole === config.platformRoles.ADMIN) {
+        toast.success("Logged in successfully!");
+        navigate(resolveHomeRouteForRole(platformRole));
+        return;
+      }
+
+      if (auth) {
+        const session = await auth.establishSession(result);
+        toast.success("Logged in successfully!");
+        if (session.error) {
+          navigate(config.routes.organizationDecision);
+          return;
+        }
+        navigate(
+          resolvePostLoginRoute(
+            session.organizations,
+            session.activeOrganization
+          )
+        );
+        return;
+      }
+
       toast.success("Logged in successfully!");
-      navigate(config.routes.organizationDecision);
+      navigate(resolveHomeRouteForRole(platformRole));
     } catch (error: unknown) {
       const errorMsg =
         error instanceof Error && error.message

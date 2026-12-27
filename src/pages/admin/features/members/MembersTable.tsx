@@ -6,6 +6,8 @@ interface MembersTableProps {
 }
 
 const roleClassName = {
+  'Platform Admin': 'text-[#7c3aed]',
+  Owner: 'text-[#059669]',
   Admin: 'text-[#f15d75]',
   Manager: 'text-[#0f7bf2]',
   Member: 'text-[#6d6480]'
