@@ -1,5 +1,10 @@
 import API from "./axios";
 import config from "../config/indexConfig";
+import type { PlatformRole } from "../config/commonConfig";
+import {
+  decodeJwtPlatformRole,
+  normalizePlatformRole,
+} from "../utils/authStorage";
 import { isAxiosError, type AxiosResponse } from "axios";
 
 export type LoginCredentials = {
@@ -21,6 +26,12 @@ export type LoginResponse = {
   tokenType: string;
   expiresIn: number;
   member: MemberSummary;
+};
+
+export type AuthPermissionsResponse = {
+  memberId: string;
+  platformRole: string;
+  permissions: string[];
 };
 
 export type LoginError = Error & { response?: AxiosResponse };
@@ -46,6 +57,27 @@ export default class AuthService {
       );
       customError.response = axiosError?.response;
       throw customError;
+    }
+  }
+
+  static async getPermissions(): Promise<AuthPermissionsResponse> {
+    const baseURL = config.baseURLs.memberService || "";
+    const response = await API.get<AuthPermissionsResponse>(
+      `${baseURL}${config.endpoints.mePermissions}`
+    );
+    return response.data;
+  }
+
+  static async resolvePlatformRole(token: string): Promise<PlatformRole> {
+    const fallbackRole =
+      decodeJwtPlatformRole(token) ?? config.platformRoles.MEMBER;
+    try {
+      const permissionsResponse = await AuthService.getPermissions();
+      return (
+        normalizePlatformRole(permissionsResponse?.platformRole) ?? fallbackRole
+      );
+    } catch {
+      return fallbackRole;
     }
   }
 }
