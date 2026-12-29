@@ -18,6 +18,7 @@ const commonConfig = {
     organizationMembersWithOrgId: (orgId: string | number) =>
       `/organization-members/${orgId}`,
     userSupport: "/user-support",
+    userSupportHistory: "/user-support-history",
   },
   endpoints: {
     login: "/auth/login",
@@ -37,6 +38,8 @@ const commonConfig = {
     me: "/auth/me",
     supportTickets: "/support/tickets",
     supportTicketMessages: "/support/tickets/messages",
+    memberSupportTickets: (memberId: string | number) =>
+      `/support/tickets/${memberId}`,
   },
 };
 
