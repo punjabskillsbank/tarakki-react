@@ -113,7 +113,7 @@ describe("MemberServices", () => {
       });
       const result = await MemberServices.getMemberByEmail(email);
       expect(mockedAPI.get).toHaveBeenCalledWith(
-        `${config.baseURLs.memberService}${config.endpoints.members}/email/${email}`,
+        `${config.baseURLs.memberService}${config.endpoints.members}/email/${encodeURIComponent(email)}`,
         {
           headers: {
             [MOCK_CACHE_CONTROL_HEADER]: MOCK_CACHE_CONTROL_VALUE,
