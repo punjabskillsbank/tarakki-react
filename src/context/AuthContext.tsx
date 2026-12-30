@@ -98,6 +98,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [organizationVersion, setOrganizationVersion] = useState<number>(0);
 
   const inFlightRefreshRef = useRef<Promise<UserOrganization[]> | null>(null);
+  const organizationsRef = useRef<UserOrganization[]>([]);
 
   const organizationRole: OrganizationRole | null = useMemo(() => {
     if (!activeOrganization || !isActiveMembership(activeOrganization)) {
@@ -112,6 +113,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   );
 
   const resetAuthState = useCallback(() => {
+    organizationsRef.current = [];
     setUser(null);
     setOrganizations([]);
     setActiveOrganization(null);
@@ -145,6 +147,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         });
       }
 
+      organizationsRef.current = resolvedOrganizations;
       setUser(resolvedUser);
       setOrganizations(resolvedOrganizations);
       setActiveOrganization(nextActiveOrg);
@@ -197,6 +200,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           resetAuthState();
         } else {
           // Never assign a default role on context failure
+          organizationsRef.current = [];
           setOrganizations([]);
           setActiveOrganization(null);
           setError(message);
@@ -223,6 +227,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       // Clear any previous session's active organization selection before resolving
       clearActiveOrganizationId();
+      organizationsRef.current = [];
       setActiveOrganization(null);
       setOrganizations([]);
       setUser(loginResponse.member);
@@ -263,6 +268,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
         // Keep the user authenticated with their verified login profile,
         // but grant NO organization role or permissions on failure.
+        organizationsRef.current = [];
         setOrganizations([]);
         setActiveOrganization(null);
         setError(message);
@@ -281,7 +287,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const switchOrganization = useCallback(
     async (organizationId: string): Promise<boolean> => {
-      const target = getActiveOrganizations(organizations).find(
+      const target = getActiveOrganizations(organizationsRef.current).find(
         (org) => org.organizationId === organizationId
       );
 
@@ -296,7 +302,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setOrganizationVersion((v) => v + 1);
       return true;
     },
-    [organizations]
+    []
   );
 
   const logout = useCallback(() => {

@@ -6,6 +6,8 @@ import { MemoryRouter } from "react-router-dom";
 import toast from "react-hot-toast";
 import userEvent from "@testing-library/user-event";
 import config from "../../../config/indexConfig";
+import { useOptionalAuth } from "../../../context/AuthContext";
+import { getActiveOrganizationId } from "../../../utils/authStorage";
 
 const mockNavigate = jest.fn();
 jest.mock("react-router-dom", () => ({
@@ -29,6 +31,12 @@ jest.mock("../../../services/OrganizationServices", () => ({
     createOrganization: jest.fn(),
   },
 }));
+
+jest.mock("../../../context/AuthContext", () => ({
+  useOptionalAuth: jest.fn(),
+}));
+
+const mockUseOptionalAuth = useOptionalAuth as jest.Mock;
 
 // ── Typed reference to the mocked method ──────────────────────────────────
 const mockCreateOrganization =
@@ -74,6 +82,7 @@ describe("CreateOrganizationForm", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockNavigate.mockClear();
+    mockUseOptionalAuth.mockReturnValue(null);
     localStorage.clear();
     // memberId mocked from test-utils
     localStorage.setItem("memberId", MOCK_MEMBER_ID);
@@ -221,5 +230,41 @@ describe("CreateOrganizationForm", () => {
         "Network error. Please check your connection and try again."
       );
     });
+  });
+
+  // ── 7. Refreshes AuthContext before navigating to org members ─────────
+  it("sets activeOrganizationId and awaits refreshUserContext before navigating", async () => {
+    const user = userEvent.setup();
+    const callOrder: string[] = [];
+    const mockRefreshUserContext = jest.fn().mockImplementation(async () => {
+      callOrder.push(`refresh:${getActiveOrganizationId()}`);
+      return [];
+    });
+    mockNavigate.mockImplementation((path: string) => {
+      callOrder.push(`navigate:${path}`);
+    });
+    mockUseOptionalAuth.mockReturnValue({
+      refreshUserContext: mockRefreshUserContext,
+    });
+    mockCreateOrganization.mockResolvedValueOnce(mockOrgSuccessResponse);
+
+    renderWithRouter(<CreateOrganizationForm onCancel={onCancel} />);
+
+    await fillForm(user);
+    await user.click(
+      screen.getByRole("button", { name: "Create Organization" })
+    );
+
+    await waitFor(() => {
+      expect(mockRefreshUserContext).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith(
+        config.routes.organizationMembersWithOrgId(mockOrgSuccessResponse.orgId)
+      );
+    });
+
+    expect(callOrder).toEqual([
+      `refresh:${mockOrgSuccessResponse.orgId}`,
+      `navigate:${config.routes.organizationMembersWithOrgId(mockOrgSuccessResponse.orgId)}`,
+    ]);
   });
 });

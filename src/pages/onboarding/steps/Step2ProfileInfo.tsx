@@ -4,6 +4,7 @@ import profileIllustration from '../../../assets/images/onboarding-profile.jpg';
 import MemberServices from '../../../services/MemberServices';
 import { setMemberIdentity, setToken } from '../../../utils/authStorage';
 import config from '../../../config/indexConfig';
+import { useOptionalAuth } from '../../../context/AuthContext';
 
 interface Step2Props {
   onNext: () => void;
@@ -14,6 +15,7 @@ interface Step2Props {
 }
 
 export function Step2ProfileInfo({ onNext, onBack, email, password, onErrorBack }: Step2Props) {
+  const auth = useOptionalAuth();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
 
@@ -49,12 +51,28 @@ export function Step2ProfileInfo({ onNext, onBack, email, password, onErrorBack 
           return;
         }
 
-        setToken(token);
-        setMemberIdentity({
-          memberId: memberResponse.memberId.toString(),
-          firstName: formattedFirstName,
-          lastName: formattedLastName,
-        });
+        if (auth) {
+          await auth.establishSession({
+            token,
+            tokenType: memberResponse.tokenType ?? 'Bearer',
+            expiresIn: memberResponse.expiresIn ?? 0,
+            member: {
+              memberId: memberResponse.memberId.toString(),
+              firstName: formattedFirstName,
+              lastName: formattedLastName,
+              email,
+              profilePhotoS3Key: '',
+              accountStatus: 'ACTIVE',
+            },
+          });
+        } else {
+          setToken(token);
+          setMemberIdentity({
+            memberId: memberResponse.memberId.toString(),
+            firstName: formattedFirstName,
+            lastName: formattedLastName,
+          });
+        }
         onNext();
       } catch (error: unknown) {
         console.log('Error creating member:', error);

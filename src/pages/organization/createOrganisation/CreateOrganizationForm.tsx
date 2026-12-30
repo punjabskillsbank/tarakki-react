@@ -9,6 +9,8 @@ import OrganizationServices from "../../../services/OrganizationServices";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import config from "../../../config/indexConfig";
+import { useOptionalAuth } from "../../../context/AuthContext";
+import { setActiveOrganizationId } from "../../../utils/authStorage";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const getStoredMemberId = () => {
@@ -37,6 +39,7 @@ export default function CreateOrganizationForm({
   onCancel,
 }: CreateOrganizationFormProps) {
   const navigate = useNavigate();
+  const auth = useOptionalAuth();
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -74,6 +77,14 @@ export default function CreateOrganizationForm({
 
     try {
       const result = await OrganizationServices.createOrganization(data);
+
+      if (auth) {
+        const createdOrgId = String(result.orgId);
+        // Set preference before refresh so applyResolvedContext selects the new
+        // organization atomically without hitting a stale organizations closure.
+        setActiveOrganizationId(createdOrgId);
+        await auth.refreshUserContext();
+      }
 
       toast.success("Organization created successfully!");
       reset();

@@ -78,6 +78,15 @@ function TestConsumer() {
       <button type="button" onClick={() => void refreshUserContext()}>
         Refresh
       </button>
+      <button
+        type="button"
+        onClick={async () => {
+          await refreshUserContext();
+          await switchOrganization("2");
+        }}
+      >
+        Refresh and Switch to Org 2
+      </button>
       <button type="button" onClick={logout}>
         Logout
       </button>
@@ -302,5 +311,52 @@ describe("AuthContext", () => {
     expect(screen.getByTestId("authenticated")).toHaveTextContent("false");
     expect(screen.getByTestId("active-org")).toHaveTextContent("none");
     expect(screen.getByTestId("role")).toHaveTextContent("none");
+  });
+
+  it("switches to a newly fetched organization immediately after refreshUserContext", async () => {
+    const user = userEvent.setup();
+    setToken(MOCK_TOKEN);
+    const loginResp = loginResponseFactory();
+
+    mockGetCurrentUser.mockResolvedValueOnce(loginResp.member);
+    mockGetMyOrganizations.mockResolvedValueOnce([]);
+
+    render(
+      <AuthProvider>
+        <TestConsumer />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("loading")).toHaveTextContent("false");
+    });
+    expect(screen.getByTestId("active-org")).toHaveTextContent("none");
+
+    mockGetCurrentUser.mockResolvedValueOnce(loginResp.member);
+    mockGetMyOrganizations.mockResolvedValueOnce([
+      {
+        orgId: 1,
+        orgName: "Org 1",
+        orgMemberId: 10,
+        orgMemberRole: "ORG_ADMIN",
+        memberAccountStatus: "ACCEPTED",
+      },
+      {
+        orgId: 2,
+        orgName: "Org 2",
+        orgMemberId: 11,
+        orgMemberRole: "ORG_OWNER",
+        memberAccountStatus: "ACCEPTED",
+      },
+    ]);
+
+    await user.click(
+      screen.getByRole("button", { name: "Refresh and Switch to Org 2" })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("active-org")).toHaveTextContent("2");
+    });
+    expect(screen.getByTestId("role")).toHaveTextContent("ORG_OWNER");
   });
 });
