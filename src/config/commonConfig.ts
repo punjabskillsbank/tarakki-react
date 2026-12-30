@@ -22,8 +22,8 @@ const commonConfig = {
     userSupportHistory: "/user-support-history",
   },
   endpoints: {
-    login: "/auth/login",
     boards: "/boards",
+    boardMembers: "/board-members",
     boardMembersForBoard: (boardId: string | number) =>
       `/boards/${boardId}/members`,
     boardMember: (boardId: string | number, orgMemberId: string | number) =>
@@ -36,6 +36,7 @@ const commonConfig = {
     all_organizations: "/admin/organizations/",
     organizationMember: (orgId: string | number) =>
       `/organizations/${orgId}/members`,
+    login: "/auth/login",
     me: "/auth/me",
     mePermissions: "/auth/me/permissions",
     supportTickets: "/support/tickets",
