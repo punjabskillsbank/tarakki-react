@@ -17,6 +17,7 @@ interface Step1Props {
   externalError?: string | null;
   onClearError?: () => void;
 }
+
 export function Step1Signup({
   onNext,
   email,
