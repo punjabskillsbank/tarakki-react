@@ -106,6 +106,7 @@ export const taskResponseFactory = (overrides = {}) => ({
   boardId: MOCK_BOARD_ID,
   groupId: 3,
   title: "Write tests",
+  description: "Add coverage for the board flow.",
   position: 1,
   createdBy: MOCK_MEMBER_ID,
   createdAt: "2026-09-05T00:00:00Z",
@@ -271,6 +272,18 @@ export const TASK_BOARD_ORGANIZATION_NAME = "Acme";
 export const TASK_BOARD_NAME = "Product";
 export const TASK_BOARD_GROUP_BY_CREATOR = "creator" as const;
 export const TASK_BOARD_PRIORITY_HIGH = "high" as const;
+export const QUICK_ADD_MODAL_TITLE = "New issue";
+export const QUICK_ADD_MODAL_WHITESPACE_TITLE = `  ${QUICK_ADD_MODAL_TITLE}  `;
+export const QUICK_ADD_MODAL_BLANK_TITLE = "   ";
+export const QUICK_ADD_MODAL_DUE_DATE = "2026-09-05";
+export const QUICK_ADD_MODAL_TITLE_PLACEHOLDER = "Issue summary...";
+export const QUICK_ADD_MODAL_DESCRIPTION = "Describe the new issue.";
+export const QUICK_ADD_MODAL_DESCRIPTION_PLACEHOLDER = "Describe this issue...";
+export const QUICK_ADD_MODAL_GROUP_LABEL = "Group";
+export const QUICK_ADD_MODAL_PRIORITY_LABEL = "Priority";
+export const QUICK_ADD_MODAL_ASSIGNEE_LABEL = "Assignee";
+export const QUICK_ADD_MODAL_DUE_DATE_LABEL = "Due date";
+export const QUICK_ADD_MODAL_CANCEL_LABEL = "Cancel";
 export const TASK_BOARD_EMPTY_MEMBERS_MESSAGE =
   "No organization members are available.";
 export const TASK_BOARD_CREATE_ISSUE_LABEL = "Create issue";
@@ -291,6 +304,20 @@ export const TASK_BOARD_HIGH_PRIORITY_LABEL = "High";
 export const TASK_BOARD_ACTION_MENU_BUTTON_INDEX = 2;
 export const TASK_BOARD_COLLAPSE_BUTTON_INDEX = 1;
 export const addMemberModalSubmissionErrorFactory = () => new Error();
+
+export const quickAddModalPayloadFactory = (overrides = {}) => ({
+  title: QUICK_ADD_MODAL_TITLE,
+  description: QUICK_ADD_MODAL_DESCRIPTION,
+  assignee: null,
+  dueDate: null,
+  priority: "medium" as const,
+  status: "open" as const,
+  labels: [],
+  comments: 0,
+  attachments: 0,
+  sectionId: taskBoardSectionFactory().id,
+  ...overrides,
+});
 
 // Board page test data
 export const CREATE_BOARD_HEADING = "Create Board";

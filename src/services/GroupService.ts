@@ -15,7 +15,35 @@ export interface CreateGroupResponse extends CreateGroupPayload {
   updatedAt: string;
 }
 
+export interface UpdateGroupPayload {
+  groupName?: string;
+  position?: number;
+}
+
+export type BoardGroupResponse = CreateGroupResponse;
+
 export default class GroupService {
+  static async getGroups(boardId: number): Promise<BoardGroupResponse[]> {
+    try {
+      const baseURL = config.baseURLs.boardTaskService || "";
+      const response = await API.get<BoardGroupResponse[]>(
+        `${baseURL}${config.endpoints.boards}/${boardId}/groups`,
+      );
+      return response.data;
+    } catch (error: unknown) {
+      const message = isAxiosError(error)
+        ? error.response?.data?.message ||
+          error.response?.data ||
+          "Failed to load groups"
+        : "Failed to load groups";
+      const wrappedError = new Error(
+        typeof message === "string" ? message : "Failed to load groups",
+      );
+      (wrappedError as Error & { cause?: unknown }).cause = error;
+      throw wrappedError;
+    }
+  }
+
   static async createGroup(
     boardId: number,
     payload: CreateGroupPayload,
@@ -39,5 +67,25 @@ export default class GroupService {
       (wrappedError as Error & { cause?: unknown }).cause = error;
       throw wrappedError;
     }
+  }
+
+  static async updateGroup(
+    boardId: number,
+    groupId: number,
+    payload: UpdateGroupPayload,
+  ): Promise<CreateGroupResponse> {
+    const baseURL = config.baseURLs.boardTaskService || "";
+    const response = await API.patch<CreateGroupResponse>(
+      `${baseURL}${config.endpoints.boards}/${boardId}/groups/${groupId}`,
+      payload,
+    );
+    return response.data;
+  }
+
+  static async deleteGroup(boardId: number, groupId: number): Promise<void> {
+    const baseURL = config.baseURLs.boardTaskService || "";
+    await API.delete(
+      `${baseURL}${config.endpoints.boards}/${boardId}/groups/${groupId}`,
+    );
   }
 }

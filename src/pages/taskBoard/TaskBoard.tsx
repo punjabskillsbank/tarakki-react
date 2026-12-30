@@ -11,8 +11,10 @@ import { QuickAddModal } from "../../components/QuickAddModal";
 import { SectionColumn } from "../../components/SectionColumn";
 import { TaskDetailsModal } from "../../components/TaskDetailsModal";
 import type { Member, Priority, Section, Task } from "../../types/taskBoardtypes";
-import { getInitials, uid } from "../../utils/taskBoardUtils";
-import GroupService from "../../services/GroupService";
+import { getInitials } from "../../utils/taskBoardUtils";
+import GroupService, {
+  type BoardGroupResponse,
+} from "../../services/GroupService";
 import TaskService, { type BoardTaskResponse } from "../../services/TaskService";
 import BoardService from "../../services/BoardService";
 import BoardMemberService from "../../services/BoardMemberService";
@@ -48,7 +50,6 @@ export default function TaskBoard() {
   const [showAddMember, setShowAddMember] = useState(false);
   const [addingSection, setAddingSection] = useState(false);
   const [newSectionName, setNewSectionName] = useState("");
-  const [ticketCounter, setTicketCounter] = useState(0);
 
   useEffect(() => {
     const parsedBoardId = Number(boardId);
@@ -60,8 +61,9 @@ export default function TaskBoard() {
 
     const loadTasks = async () => {
       try {
-        const [loadedTasks, board] = await Promise.all([
+        const [loadedTasks, loadedGroups, board] = await Promise.all([
           TaskService.getTasks(parsedBoardId),
+          GroupService.getGroups(parsedBoardId),
           BoardService.getBoard(parsedBoardId),
         ]);
         if (cancelled) return;
@@ -91,7 +93,7 @@ export default function TaskBoard() {
         if (cancelled) return;
 
         setTasks(loadedTasks.map(toBoardTask));
-        setTicketCounter(loadedTasks.length);
+        setSections(loadedGroups.map(toBoardSection));
         setOrganizationMembers(loadedMembers);
         const loadedBoardMemberIds = new Set(
           boardMembers.map((member) => member.memberId),
@@ -196,13 +198,42 @@ export default function TaskBoard() {
       );
     }
   };
-  const addTask = (task: Omit<Task, "id" | "ticketNum">) => {
-    const next = ticketCounter + 1;
-    setTicketCounter(next);
-    setTasks((current) => [
-      ...current,
-      { ...task, id: uid(), ticketNum: `T-${next}` },
-    ]);
+  const addTask = async (task: Omit<Task, "id" | "ticketNum">) => {
+    const parsedBoardId = Number(boardId);
+    const memberId = localStorage.getItem("memberId");
+    const groupId = Number(task.sectionId);
+    if (
+      !Number.isInteger(parsedBoardId) ||
+      !memberId ||
+      !Number.isInteger(groupId)
+    ) {
+      toast.error("Board, group, or member information is missing.");
+      throw new Error("Missing task creation context");
+    }
+
+    try {
+      const createdTask = await TaskService.createTask(parsedBoardId, {
+        boardId: parsedBoardId,
+        groupId,
+        title: task.title,
+        description: task.description,
+        position: tasks.filter((item) => item.sectionId === task.sectionId)
+          .length,
+        createdBy: memberId,
+      });
+      const boardTask = {
+        ...toBoardTask(createdTask),
+        ...task,
+        id: String(createdTask.taskId),
+        ticketNum: `T-${createdTask.taskId}`,
+      };
+      setTasks((current) => [...current, boardTask]);
+      toast.success("Task created.");
+    } catch (error) {
+      console.error("Failed to create task:", error);
+      toast.error("Task couldn't be created. Please try again.");
+      throw error;
+    }
   };
   const addMember = async (member: Member, canEdit: boolean) => {
     const parsedBoardId = Number(boardId);
@@ -239,31 +270,137 @@ export default function TaskBoard() {
       throw error;
     }
   };
-  const updateTask = (updated: Task) => {
+  const updateTask = async (updated: Task) => {
+    const parsedBoardId = Number(boardId);
+    const existing = tasks.find((task) => task.id === updated.id);
+    if (!existing) return;
+
+    const patch = {
+      ...(existing.title !== updated.title ? { title: updated.title } : {}),
+      ...(existing.description !== updated.description
+        ? { description: updated.description }
+        : {}),
+      ...(existing.sectionId !== updated.sectionId
+        ? { groupId: Number(updated.sectionId) }
+        : {}),
+    };
+
+    if (
+      Object.keys(patch).length > 0 &&
+      (!Number.isInteger(parsedBoardId) || !Number.isInteger(Number(updated.id)))
+    ) {
+      toast.error("Board or task information is missing.");
+      return;
+    }
+
     setTasks((current) =>
       current.map((task) => (task.id === updated.id ? updated : task)),
     );
-    if (selectedTask?.id === updated.id) setSelectedTask(updated);
+    setSelectedTask((current) =>
+      current?.id === updated.id ? updated : current,
+    );
+
+    try {
+      if (Object.keys(patch).length > 0) {
+        await TaskService.updateTask(parsedBoardId, Number(updated.id), patch);
+      }
+    } catch (error) {
+      setTasks((current) =>
+        current.map((task) =>
+          task.id === updated.id
+            ? {
+                ...task,
+                ...(patch.title !== undefined && task.title === updated.title
+                  ? { title: existing.title }
+                  : {}),
+                ...(patch.description !== undefined &&
+                task.description === updated.description
+                  ? { description: existing.description }
+                  : {}),
+                ...(patch.groupId !== undefined &&
+                task.sectionId === updated.sectionId
+                  ? { sectionId: existing.sectionId }
+                  : {}),
+              }
+            : task,
+        ),
+      );
+      setSelectedTask((current) =>
+        current?.id === updated.id
+          ? {
+              ...current,
+              ...(patch.title !== undefined && current.title === updated.title
+                ? { title: existing.title }
+                : {}),
+              ...(patch.description !== undefined &&
+              current.description === updated.description
+                ? { description: existing.description }
+                : {}),
+              ...(patch.groupId !== undefined &&
+              current.sectionId === updated.sectionId
+                ? { sectionId: existing.sectionId }
+                : {}),
+            }
+          : current,
+      );
+      console.error("Failed to update task:", error);
+      toast.error("Task couldn't be updated. Please try again.");
+    }
   };
   const openQuickAdd = (sectionId: string | null) => {
     setQuickAddSectionId(sectionId);
     setShowQuickAdd(true);
   };
-  const deleteSection = (sectionId: string) => {
+  const renameSection = async (sectionId: string, name: string) => {
+    const parsedBoardId = Number(boardId);
+    const parsedGroupId = Number(sectionId);
+    const previousSection = sections.find((section) => section.id === sectionId);
+    if (!previousSection || !Number.isInteger(parsedBoardId) || !Number.isInteger(parsedGroupId)) {
+      toast.error("Board or group information is missing.");
+      return;
+    }
+
+    setSections((current) =>
+      current.map((section) => (section.id === sectionId ? { ...section, name } : section)),
+    );
+    try {
+      await GroupService.updateGroup(parsedBoardId, parsedGroupId, { groupName: name });
+    } catch (error) {
+      setSections((current) =>
+        current.map((section) =>
+          section.id === sectionId ? previousSection : section,
+        ),
+      );
+      console.error("Failed to rename group:", error);
+      toast.error("Group couldn't be renamed. Please try again.");
+    }
+  };
+  const deleteSection = async (sectionId: string) => {
+    const parsedBoardId = Number(boardId);
+    const parsedGroupId = Number(sectionId);
+    if (!Number.isInteger(parsedBoardId) || !Number.isInteger(parsedGroupId)) {
+      toast.error("Board or group information is missing.");
+      return;
+    }
+    try {
+      await GroupService.deleteGroup(parsedBoardId, parsedGroupId);
     setSections((current) =>
       current.filter((section) => section.id !== sectionId),
     );
     setTasks((current) =>
       current.filter((task) => task.sectionId !== sectionId),
     );
+    } catch (error) {
+      console.error("Failed to delete group:", error);
+      toast.error("Group couldn't be deleted. Please try again.");
+    }
   };
   const moveTask = (sectionId: string) => {
     if (!draggingTaskId) return;
-    setTasks((current) =>
-      current.map((task) =>
-        task.id === draggingTaskId ? { ...task, sectionId } : task,
-      ),
-    );
+    const task = tasks.find((current) => current.id === draggingTaskId);
+    if (task && task.sectionId !== sectionId) {
+      void updateTask({ ...task, sectionId });
+    }
     setDraggingTaskId(null);
     setDragTarget(null);
   };
@@ -313,13 +450,7 @@ export default function TaskBoard() {
                   )}
                   draggingTaskId={draggingTaskId}
                   dragTarget={dragTarget}
-                  onRename={(id, name) =>
-                    setSections((current) =>
-                      current.map((item) =>
-                        item.id === id ? { ...item, name } : item,
-                      ),
-                    )
-                  }
+                  onRename={renameSection}
                   onToggleCollapse={(id) =>
                     setSections((current) =>
                       current.map((item) =>
@@ -394,7 +525,7 @@ function toBoardTask(task: BoardTaskResponse): Task {
     id: String(task.taskId),
     ticketNum: `T-${task.taskId}`,
     title: task.title,
-    description: "",
+    description: task.description,
     assignee: null,
     dueDate: null,
     priority: "none",
@@ -407,10 +538,20 @@ function toBoardTask(task: BoardTaskResponse): Task {
   };
 }
 
+function toBoardSection(group: BoardGroupResponse): Section {
+  return {
+    id: String(group.groupId),
+    name: group.groupName.toUpperCase(),
+    color: SECTION_COLORS[group.position % SECTION_COLORS.length],
+    collapsed: false,
+    position: group.position,
+  };
+}
+
 function toBoardMember(member: OrganizationMemberResponse): Member {
   return {
     id: member.memberId,
-    name: member.email,
+    name: member.email || "Unknown member",
     initials: getInitials(member.email),
     color: MEMBER_COLORS[0],
   };
