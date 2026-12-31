@@ -6,14 +6,26 @@ import { DashboardPage } from './features/organizations/DashboardPage';
 import { OrganizationDetailPage } from './features/organizations/OrganizationDetailPage';
 import { OrganizationListPage } from './features/organizations/OrganizationListPage';
 import { useAdminData } from './hooks/useAdminData';
+import { useOptionalAuth } from '../../context/AuthContext';
 
 type OrganizationView = 'list' | 'detail' | 'members';
 
 export function AdminDashboard() {
+  const auth = useOptionalAuth();
   const { organizations, membersByOrganization, isLoading, error, loadMembersForOrganization } = useAdminData();
   const [activeItem, setActiveItem] = useState<NavigationItem>('dashboard');
   const [organizationView, setOrganizationView] = useState<OrganizationView>('list');
-  const [selectedOrganizationId, setSelectedOrganizationId] = useState<string>('');
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState<string>(
+    auth?.activeOrganization?.organizationId ?? ''
+  );
+
+  const activeOrgId = auth?.activeOrganization?.organizationId ?? '';
+
+  useEffect(() => {
+    if (activeOrgId) {
+      setSelectedOrganizationId(activeOrgId);
+    }
+  }, [activeOrgId, auth?.organizationVersion]);
 
   const selectedOrganization = useMemo(
     () =>

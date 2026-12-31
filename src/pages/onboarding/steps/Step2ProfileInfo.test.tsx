@@ -5,13 +5,22 @@ import MemberServices from '../../../services/MemberServices';
 import AuthService from '../../../services/AuthService';
 import { getToken } from '../../../utils/authStorage';
 import config from '../../../config/indexConfig';
+import { AuthProvider } from '../../../context/AuthContext';
+import OrganizationServices from '../../../services/OrganizationServices';
 import '@testing-library/jest-dom';
 import { MOCK_PASSWORD, MOCK_FIRST_NAME, MOCK_LAST_NAME, MOCK_EMAIL, MOCK_ACCOUNT_STATUS, MOCK_MEMBER_ID, MOCK_TOKEN } from '../../../test-utils/factories';
 
 jest.mock('../../../services/MemberServices');
 jest.mock('../../../services/AuthService');
+jest.mock('../../../services/OrganizationServices', () => ({
+  __esModule: true,
+  default: {
+    getMyOrganizations: jest.fn(),
+  },
+}));
 const mockedMemberServices = MemberServices as jest.Mocked<typeof MemberServices>;
 const mockedAuthService = AuthService as jest.Mocked<typeof AuthService>;
+const mockedGetMyOrganizations = OrganizationServices.getMyOrganizations as jest.Mock;
 
 describe('Step2ProfileInfo', () => {
   const onNext = jest.fn();
@@ -208,5 +217,37 @@ describe('Step2ProfileInfo', () => {
     render(<Step2ProfileInfo onNext={onNext} onBack={onBack} email={email} password={MOCK_PASSWORD} onErrorBack={onErrorBack} />);
     const button = screen.getByText('Set up my workspace');
     expect(button).toBeDisabled();
+  });
+
+  it('establishes AuthContext session after signup when inside AuthProvider', async () => {
+    mockedMemberServices.createMember.mockResolvedValueOnce({
+      memberId: MOCK_MEMBER_ID,
+      token: MOCK_TOKEN,
+      tokenType: 'Bearer',
+      expiresIn: 3600,
+    });
+    mockedGetMyOrganizations.mockResolvedValueOnce([]);
+
+    render(
+      <AuthProvider>
+        <Step2ProfileInfo
+          onNext={onNext}
+          onBack={onBack}
+          email={email}
+          password={MOCK_PASSWORD}
+          onErrorBack={onErrorBack}
+        />
+      </AuthProvider>
+    );
+
+    const user = userEvent.setup();
+    await user.type(screen.getByPlaceholderText('e.g. John'), MOCK_FIRST_NAME);
+    await user.type(screen.getByPlaceholderText('e.g. Doe'), MOCK_LAST_NAME);
+    await user.click(screen.getByText('Set up my workspace'));
+
+    await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1));
+    expect(getToken()).toBe(MOCK_TOKEN);
+    expect(mockedGetMyOrganizations).toHaveBeenCalledTimes(1);
+    expect(mockedAuthService.login).not.toHaveBeenCalled();
   });
 });

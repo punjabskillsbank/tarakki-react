@@ -30,6 +30,7 @@ const commonConfig = {
       `/boards/${boardId}/members/${orgMemberId}`,
     members: "/members",
     organizations: "/organizations",
+    myOrganizations: "/organizations/me",
     all_organizations: "/admin/organizations/",
     organizationMember: (orgId: string | number) =>
       `/organizations/${orgId}/members`,

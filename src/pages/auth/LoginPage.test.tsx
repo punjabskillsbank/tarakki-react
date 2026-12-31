@@ -35,6 +35,7 @@ describe("LoginPage", () => {
     jest.clearAllMocks();
     mockNavigate.mockClear();
     localStorage.clear();
+    mockResolvePlatformRole.mockResolvedValue("PLATFORM_MEMBER");
   });
 
   it("renders the email and password fields", () => {

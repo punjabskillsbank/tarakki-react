@@ -103,7 +103,7 @@ describe("OrganizationService", () => {
       ).resolves.toEqual(response);
 
       expect(mockedAPI.post).toHaveBeenCalledWith(
-        config.endpoints.organizationMember(MOCK_ORG_ID),
+        `${config.baseURLs.organizationService}${config.endpoints.organizationMember(MOCK_ORG_ID)}`,
         mockInvitePayload,
       );
     });
@@ -195,6 +195,30 @@ describe("OrganizationService", () => {
       await expect(
         OrganizationService.getOrganizationMembers(MOCK_ORGANIZATION_ID),
       ).rejects.toThrow(FAILED_TO_FETCH_ORGANIZATION_MEMBERS);
+    });
+  });
+
+  describe("getMyOrganizations", () => {
+    it("fetches authenticated user organizations from /organizations/me with no-cache header", async () => {
+      const myOrgs = [
+        {
+          orgId: 1,
+          orgName: "Acme Corp",
+          orgMemberId: 10,
+          orgMemberRole: "ORG_OWNER",
+          memberAccountStatus: "ACCEPTED",
+        },
+      ];
+      mockedAPI.get.mockResolvedValueOnce({ data: myOrgs });
+
+      await expect(OrganizationService.getMyOrganizations()).resolves.toEqual(
+        myOrgs,
+      );
+
+      expect(mockedAPI.get).toHaveBeenCalledWith(
+        `${config.baseURLs.organizationService}${config.endpoints.myOrganizations}`,
+        { headers: { "Cache-Control": "no-cache" } },
+      );
     });
   });
 });

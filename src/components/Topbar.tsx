@@ -1,10 +1,22 @@
 import { LogOut } from "lucide-react";
 import { clearAuth } from "../utils/authStorage";
 import config from "../config/indexConfig";
+import { useOptionalAuth } from "../context/AuthContext";
+import { OrganizationSwitcher } from "./auth/OrganizationSwitcher";
 
 export function Topbar() {
+  const auth = useOptionalAuth();
+
+  const initials = auth?.user
+    ? `${auth.user.firstName.charAt(0)}${auth.user.lastName.charAt(0)}`.toUpperCase() || "AD"
+    : "AD";
+
   const handleLogout = () => {
-    clearAuth();
+    if (auth) {
+      auth.logout();
+    } else {
+      clearAuth();
+    }
     window.location.assign(config.routes.login);
   };
 
@@ -17,14 +29,14 @@ export function Topbar() {
         </span>
       </div>
 
-{/* For future references and features like help in admin dashboard topbar and light/dark mode */}
       <div className="flex items-center gap-[18px] text-[#9aa3b2] max-[760px]:gap-2">
+        {auth && <OrganizationSwitcher />}
         <span
           className="grid size-[34px] place-items-center rounded-full bg-[#0f7bf2] text-[13px] font-extrabold text-white"
           aria-label="Admin profile"
           role="img"
         >
-          AD
+          {initials}
         </span>
         <button
           type="button"

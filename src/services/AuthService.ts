@@ -6,6 +6,7 @@ import {
   normalizePlatformRole,
 } from "../utils/authStorage";
 import { isAxiosError, type AxiosResponse } from "axios";
+import type { CurrentUserResponse } from "../types/auth";
 
 export type LoginCredentials = {
   email: string;
@@ -78,6 +79,34 @@ export default class AuthService {
       );
     } catch {
       return fallbackRole;
+    }
+  }
+
+  /**
+   * Fetches the authenticated user's profile from `/auth/me`.
+   */
+  static async getCurrentUser(): Promise<CurrentUserResponse> {
+    try {
+      const baseURL = config.baseURLs.memberService || "";
+      const response = await API.get<CurrentUserResponse>(
+        `${baseURL}${config.endpoints.me}`,
+        { headers: { "Cache-Control": "no-cache" } }
+      );
+      return response.data;
+    } catch (error: unknown) {
+      const axiosError = isAxiosError(error) ? error : undefined;
+      const message =
+        axiosError?.response?.data?.message ||
+        axiosError?.response?.data ||
+        "Failed to load authenticated user context";
+
+      const customError: LoginError = new Error(
+        typeof message === "string"
+          ? message
+          : "Failed to load authenticated user context"
+      );
+      customError.response = axiosError?.response;
+      throw customError;
     }
   }
 }

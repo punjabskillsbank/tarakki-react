@@ -1,6 +1,6 @@
 import API from "./axios";
 import { adminOrganizationService } from "./AdminOrganizationService";
-import commonConfig from "../config/commonConfig";
+import config from "../config/indexConfig";
 import {
  mockApiOrganizations,
  mappedAcmeOrganization,
@@ -45,7 +45,7 @@ describe("adminOrganizationService", () => {
 
       expect(API.get).toHaveBeenCalledTimes(1);
       expect(API.get).toHaveBeenCalledWith(
-        commonConfig.endpoints.all_organizations
+        `${config.baseURLs.organizationService}${config.endpoints.all_organizations}`
       );
 
       expect(result).toHaveLength(2);
@@ -109,7 +109,7 @@ describe("adminOrganizationService", () => {
       const result = await adminOrganizationService.getOrganization("2");
 
       expect(API.get).toHaveBeenCalledWith(
-        `${commonConfig.endpoints.organizations}/2`,
+        `${config.baseURLs.organizationService}${config.endpoints.organizations}/2`,
         {
           params: {
             memberId: MOCK_MEMBER_ID,
@@ -150,7 +150,7 @@ describe("adminOrganizationService", () => {
       const result = await adminOrganizationService.listMembers("1");
 
       expect(API.get).toHaveBeenCalledWith(
-        `${commonConfig.endpoints.organizations}/1/members`
+        `${config.baseURLs.organizationService}${config.endpoints.organizations}/1/members`
       );
       expect(result).toEqual([
         {

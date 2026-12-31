@@ -12,7 +12,12 @@ import { OrgMembers } from "../pages/organization/organizationMembers/OrgMembers
 import { AddBoardMembers } from "../pages/board/AddBoardMembers";
 import { UserSupportPage } from "../pages/support/UserSupportPage";
 import { UserSupportHistoryPage } from "../pages/support/UserSupportHistoryPage";
-import { AdminRoute, ProtectedRoute } from "./RouteGuards";
+import {
+  OrganizationRoute,
+  PermissionGuard,
+  ProtectedRoute,
+} from "../components/auth/RouteGuards";
+import { AdminRoute } from "./RouteGuards";
 
 export const Router = createBrowserRouter([
   {
@@ -33,48 +38,93 @@ export const Router = createBrowserRouter([
     ],
   },
   {
-    Component: ProtectedRoute,
-    children: [
-      {
-        path: config.routes.organizationDecision,
-        Component: OrganizationDecision,
-      },
-      {
-        path: config.routes.createOrganization,
-        Component: CreateOrganizationForm,
-      },
-      {
-        path: "/user-profile",
-        Component: UserProfile,
-      },
-      {
-        path: config.routes.createBoard,
-        Component: CreateBoard,
-      },
-      {
-        path: config.routes.addBoardMembers,
-        Component: AddBoardMembers,
-      },
-      {
-        path: config.routes.taskBoardRoot,
-        Component: TaskBoard,
-      },
-      {
-        path: config.routes.taskBoard,
-        Component: TaskBoard,
-      },
-      {
-        path: config.routes.organizationMembers,
-        Component: OrgMembers,
-      },
-      {
-        path: config.routes.userSupport,
-        Component: UserSupportPage,
-      },
-      {
-        path: config.routes.userSupportHistory,
-        Component: UserSupportHistoryPage,
-      },
-    ],
+    path: config.routes.organizationDecision,
+    element: (
+      <ProtectedRoute>
+        <OrganizationDecision />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: config.routes.createOrganization,
+    element: (
+      <ProtectedRoute>
+        <CreateOrganizationForm />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/user-profile",
+    element: (
+      <ProtectedRoute>
+        <UserProfile />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: config.routes.createBoard,
+    element: (
+      <OrganizationRoute>
+        <PermissionGuard permissions={["CAN_CREATE_BOARD"]}>
+          <CreateBoard />
+        </PermissionGuard>
+      </OrganizationRoute>
+    ),
+  },
+  {
+    path: config.routes.addBoardMembers,
+    element: (
+      <OrganizationRoute>
+        <PermissionGuard permissions={["CAN_ADD_BOARD_MEMBER"]}>
+          <AddBoardMembers />
+        </PermissionGuard>
+      </OrganizationRoute>
+    ),
+  },
+  {
+    path: config.routes.taskBoardRoot,
+    element: (
+      <OrganizationRoute>
+        <PermissionGuard permissions={["CAN_READ_BOARD"]}>
+          <TaskBoard />
+        </PermissionGuard>
+      </OrganizationRoute>
+    ),
+  },
+  {
+    path: config.routes.taskBoard,
+    element: (
+      <OrganizationRoute>
+        <PermissionGuard permissions={["CAN_READ_BOARD"]}>
+          <TaskBoard />
+        </PermissionGuard>
+      </OrganizationRoute>
+    ),
+  },
+  {
+    path: config.routes.organizationMembers,
+    element: (
+      <OrganizationRoute>
+        <PermissionGuard permissions={["CAN_INVITE_ORGANIZATION_MEMBER"]}>
+          <OrgMembers />
+        </PermissionGuard>
+      </OrganizationRoute>
+    ),
+  },
+  {
+    path: config.routes.userSupport,
+    element: (
+      <ProtectedRoute>
+        <UserSupportPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: config.routes.userSupportHistory,
+    element: (
+      <ProtectedRoute>
+        <UserSupportHistoryPage />
+      </ProtectedRoute>
+    ),
   },
 ]);

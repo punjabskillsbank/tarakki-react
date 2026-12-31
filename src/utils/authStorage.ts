@@ -5,6 +5,7 @@ const TOKEN_KEY = "token";
 const MEMBER_ID_KEY = "memberId";
 const FIRST_NAME_KEY = "firstName";
 const LAST_NAME_KEY = "lastName";
+const ACTIVE_ORG_ID_KEY = "activeOrganizationId";
 const PLATFORM_ROLE_KEY = "platformRole";
 
 type MemberIdentity = {
@@ -37,12 +38,32 @@ export const setMemberIdentity = ({ memberId, firstName, lastName }: MemberIdent
   localStorage.setItem(LAST_NAME_KEY, lastName);
 };
 
+/**
+ * Stores only the user's selected organization ID preference.
+ * Organization roles and permissions are NEVER stored in browser storage.
+ */
+export const getActiveOrganizationId = (): string => {
+  if (!isBrowser()) return "";
+  return localStorage.getItem(ACTIVE_ORG_ID_KEY) ?? "";
+};
+
+export const setActiveOrganizationId = (organizationId: string): void => {
+  if (!isBrowser()) return;
+  localStorage.setItem(ACTIVE_ORG_ID_KEY, organizationId);
+};
+
+export const clearActiveOrganizationId = (): void => {
+  if (!isBrowser()) return;
+  localStorage.removeItem(ACTIVE_ORG_ID_KEY);
+};
+
 export const clearAuth = (): void => {
   if (!isBrowser()) return;
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(MEMBER_ID_KEY);
   localStorage.removeItem(FIRST_NAME_KEY);
   localStorage.removeItem(LAST_NAME_KEY);
+  localStorage.removeItem(ACTIVE_ORG_ID_KEY);
   localStorage.removeItem(PLATFORM_ROLE_KEY);
 };
 

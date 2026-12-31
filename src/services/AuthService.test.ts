@@ -64,6 +64,49 @@ describe("AuthService", () => {
     });
   });
 
+  describe("getCurrentUser", () => {
+    it("fetches the authenticated user context from /auth/me with no-cache header", async () => {
+      const responseData = {
+        member: loginResponseFactory().member,
+        organizations: [
+          {
+            orgId: 1,
+            orgName: "Acme",
+            orgMemberRole: "ORG_ADMIN",
+            memberAccountStatus: "ACCEPTED",
+          },
+        ],
+      };
+      mockedAPI.get.mockResolvedValueOnce({ data: responseData });
+
+      const result = await AuthService.getCurrentUser();
+
+      expect(mockedAPI.get).toHaveBeenCalledWith(
+        `${config.baseURLs.memberService}${config.endpoints.me}`,
+        { headers: { "Cache-Control": "no-cache" } }
+      );
+      expect(result).toEqual(responseData);
+    });
+
+    it("preserves HTTP status on failure so callers can handle 401", async () => {
+      mockedAPI.get.mockRejectedValueOnce({
+        isAxiosError: true,
+        response: {
+          status: 401,
+          data: { message: "Session expired" },
+        },
+      });
+
+      try {
+        await AuthService.getCurrentUser();
+        fail("expected AuthService.getCurrentUser to throw");
+      } catch (error: unknown) {
+        expect((error as Error).message).toBe("Session expired");
+        expect((error as LoginError).response?.status).toBe(401);
+      }
+    });
+  });
+
   describe("getPermissions and resolvePlatformRole", () => {
     const createTestJwt = (payload: Record<string, unknown>): string => {
       const encode = (obj: Record<string, unknown>) =>
